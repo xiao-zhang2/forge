@@ -38,9 +38,30 @@ jobs:
           PY
       - name: Build unsigned iPad package
         run: bash forge-gui-ios/pipeline/ios-pipeline.sh ipa
-      - uses: actions/upload-artifact@v6
-        with:
+      - name: Upload the unsigned IPA
+        id: upload
+        uses: actions/upload-artifact@v6
+        continue-on-error: true
+        with: &ipa_artifact
           name: Forge-2.0.16-iPad
           path: forge-gui-ios/target/robovm/*.ipa
           if-no-files-found: error
+          compression-level: 0
           retention-days: 3
+          overwrite: true
+      - name: Wait for GitHub artifact service on a network failure
+        if: steps.upload.outcome == 'failure'
+        run: sleep 45
+      - name: Retry IPA upload
+        id: retry
+        if: steps.upload.outcome == 'failure'
+        continue-on-error: true
+        uses: actions/upload-artifact@v6
+        with: *ipa_artifact
+      - name: Wait before final retry
+        if: steps.retry.outcome == 'failure'
+        run: sleep 90
+      - name: Final IPA upload attempt
+        if: steps.retry.outcome == 'failure'
+        uses: actions/upload-artifact@v6
+        with: *ipa_artifact
