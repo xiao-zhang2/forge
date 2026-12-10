@@ -1,0 +1,46 @@
+name: Build Forge 2.0.16 for iPad
+on:
+  workflow_dispatch:
+  push:
+    branches: [ipad-runner]
+    paths: [.github/workflows/ipad-release.yml]
+permissions:
+  contents: read
+jobs:
+  ipa:
+    runs-on: macos-15
+    timeout-minutes: 120
+    env:
+      APP_ID: forge.cardforge.ios
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          repository: Card-Forge/forge
+          ref: 583714b8bfbd9cb04f8bc39ad95861190caf7691
+          persist-credentials: false
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Use release coordinates and iPad version label
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          ios = Path('forge-gui-ios')
+          for path, old, new in [
+              (ios / 'pom.xml', '${revision}', '2.0.16'),
+              (ios / 'pipeline/ios-pipeline.sh', "grep -o '[0-9.]*')-SNAPSHOT", "grep -o '[0-9.]*')"),
+              (ios / 'robovm.properties.template', 'app.version=2.0.14', 'app.version=2.0.16'),
+          ]:
+              source = path.read_text()
+              assert old in source, path
+              path.write_text(source.replace(old, new))
+          PY
+      - name: Build unsigned iPad package
+        run: bash forge-gui-ios/pipeline/ios-pipeline.sh ipa
+      - uses: actions/upload-artifact@v6
+        with:
+          name: Forge-2.0.16-iPad
+          path: forge-gui-ios/target/robovm/*.ipa
+          if-no-files-found: error
+          retention-days: 3
