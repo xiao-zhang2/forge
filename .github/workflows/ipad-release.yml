@@ -1,4 +1,4 @@
-name: Build Forge 2.0.16 for iPad
+name: Build Forge 2.0.17 snapshot for iPad
 on:
   workflow_dispatch:
   push:
@@ -16,26 +16,15 @@ jobs:
       - uses: actions/checkout@v5
         with:
           repository: Card-Forge/forge
-          ref: 583714b8bfbd9cb04f8bc39ad95861190caf7691
+          ref: 0a1e23d17a47900c3923b0b892ab0bcd6368531a
           persist-credentials: false
       - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: '17'
-      - name: Use release coordinates and iPad version label
+      - name: Align the iPad version label with the development release
         run: |
-          python3 - <<'PY'
-          from pathlib import Path
-          ios = Path('forge-gui-ios')
-          for path, old, new in [
-              (ios / 'pom.xml', '${revision}', '2.0.16'),
-              (ios / 'pipeline/ios-pipeline.sh', "grep -o '[0-9.]*')-SNAPSHOT", "grep -o '[0-9.]*')"),
-              (ios / 'robovm.properties.template', 'app.version=2.0.14', 'app.version=2.0.16'),
-          ]:
-              source = path.read_text()
-              assert old in source, path
-              path.write_text(source.replace(old, new))
-          PY
+          sed -i '' -e 's/^app.version=.*/app.version=2.0.17/' -e 's/^app.build=.*/app.build=1222/' forge-gui-ios/robovm.properties.template
       - name: Build unsigned iPad package
         run: bash forge-gui-ios/pipeline/ios-pipeline.sh ipa
       - name: Upload the unsigned IPA
@@ -43,7 +32,7 @@ jobs:
         uses: actions/upload-artifact@v6
         continue-on-error: true
         with: &ipa_artifact
-          name: Forge-2.0.16-iPad
+          name: Forge-2.0.17-SNAPSHOT-0a1e23d-iPad
           path: forge-gui-ios/target/robovm/*.ipa
           if-no-files-found: error
           compression-level: 0
